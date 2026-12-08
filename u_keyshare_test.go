@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -361,4 +362,30 @@ func specKeyShares(spec *ClientHelloSpec) []KeyShare {
 		}
 	}
 	return nil
+}
+
+func TestRandomizedKeySharesAreInSupportedCurves(t *testing.T) {
+	for i := 0; i < 200; i++ {
+		spec, err := UTLSIdToSpec(HelloRandomizedNoALPN)
+		if err != nil {
+			t.Fatalf("iteration %d: %v", i, err)
+		}
+
+		var curves []CurveID
+		var shares []KeyShare
+		for _, ext := range spec.Extensions {
+			switch e := ext.(type) {
+			case *SupportedCurvesExtension:
+				curves = e.Curves
+			case *KeyShareExtension:
+				shares = e.KeyShares
+			}
+		}
+
+		for _, share := range shares {
+			if !slices.Contains(curves, share.Group) {
+				t.Fatalf("iteration %d: key share group %v is not in supported groups %v", i, share.Group, curves)
+			}
+		}
+	}
 }
