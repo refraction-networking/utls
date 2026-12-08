@@ -5,6 +5,7 @@
 package tls
 
 import (
+	"slices"
 	"crypto/ecdh"
 	"crypto/mlkem"
 	crand "crypto/rand"
@@ -3514,7 +3515,9 @@ func generateRandomizedSpec(
 				ks.KeyShares = append(ks.KeyShares, KeyShare{Group: CurveP256})
 			}
 			if r.FlipWeightedCoin(id.Weights.KeyShare_Append_RandomGroups) {
-				ks.KeyShares = append([]KeyShare{{Group: X25519MLKEM768}}, ks.KeyShares...)
+				if slices.Contains(curveIDs, X25519MLKEM768) {
+					ks.KeyShares = append([]KeyShare{{Group: X25519MLKEM768}}, ks.KeyShares...)
+				}
 			}
 		}
 		pskExchangeModes := PSKKeyExchangeModesExtension{[]uint8{pskModeDHE}}
