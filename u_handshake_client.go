@@ -175,8 +175,8 @@ func (hs *clientHandshakeStateTLS13) utlsReadServerParameters(encryptedExtension
 			return errors.New("tls: server sent application settings without ALPN")
 		}
 
-		// Check if the ALPN selected by the server exists in the client's list.
-		if alps, ok := hs.uconn.config.ApplicationSettings[hs.serverHello.alpnProtocol]; ok {
+		// Select the client's application settings for the negotiated ALPN protocol.
+		if alps, ok := hs.uconn.config.ApplicationSettings[hs.uconn.clientProtocol]; ok {
 			hs.c.utls.localApplicationSettings = alps
 		} else {
 			// return errors.New("tls: server selected ALPN doesn't match a client ALPS")
