@@ -18,6 +18,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/refraction-networking/utls/internal/fips140tls"
 	"github.com/refraction-networking/utls/internal/tls13"
 )
 
@@ -229,6 +230,10 @@ func (hs *clientHandshakeStateTLS13) checkServerHelloOrHRR() error {
 		c.sendAlert(alertIllegalParameter)
 		return errors.New("tls: server chose an unconfigured cipher suite")
 	}
+	if fips140tls.Required() && !slices.Contains(allowedCipherSuitesTLS13FIPS, selectedSuite.id) {
+		c.sendAlert(alertIllegalParameter)
+		return errors.New("tls: server chose a cipher suite not allowed in FIPS 140-3 mode")
+	}
 	hs.suite = selectedSuite
 	c.cipherSuite = hs.suite.id
 
@@ -332,6 +337,10 @@ func (hs *clientHandshakeStateTLS13) processHelloRetryRequest() error {
 		if !slices.Contains(hello.supportedCurves, curveID) {
 			c.sendAlert(alertIllegalParameter)
 			return errors.New("tls: server selected unsupported group")
+		}
+		if fips140tls.Required() && !slices.Contains(allowedCurvePreferencesFIPS, curveID) {
+			c.sendAlert(alertIllegalParameter)
+			return errors.New("tls: server selected a group not allowed in FIPS 140-3 mode")
 		}
 		if slices.ContainsFunc(hs.hello.keyShares, func(ks keyShare) bool {
 			return ks.group == curveID
@@ -540,6 +549,10 @@ func (hs *clientHandshakeStateTLS13) processServerHello() error {
 	}) {
 		c.sendAlert(alertIllegalParameter)
 		return errors.New("tls: server selected unsupported group")
+	}
+	if fips140tls.Required() && !slices.Contains(allowedCurvePreferencesFIPS, hs.serverHello.serverShare.group) {
+		c.sendAlert(alertIllegalParameter)
+		return errors.New("tls: server selected a group not allowed in FIPS 140-3 mode")
 	}
 
 	if !hs.serverHello.selectedIdentityPresent {

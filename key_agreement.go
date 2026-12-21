@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"io"
 	"slices"
+
+	"github.com/refraction-networking/utls/internal/fips140tls"
 )
 
 // A keyAgreement implements the client and server side of a TLS 1.0–1.2 key
@@ -308,6 +310,9 @@ func (ka *ecdheKeyAgreement) processServerKeyExchange(config *Config, clientHell
 	if !slices.Contains(clientHello.supportedCurves, ka.curveID) {
 		return errors.New("tls: server selected unoffered curve")
 	}
+	if fips140tls.Required() && !slices.Contains(allowedCurvePreferencesFIPS, ka.curveID) {
+		return errors.New("tls: server selected a curve not allowed in FIPS 140-3 mode")
+	}
 
 	if _, ok := curveForCurveID(ka.curveID); !ok {
 		return errors.New("tls: server selected unsupported curve")
@@ -339,6 +344,9 @@ func (ka *ecdheKeyAgreement) processServerKeyExchange(config *Config, clientHell
 	if ka.version >= VersionTLS12 {
 		if !isSupportedSignatureAlgorithm(ka.signatureAlgorithm, clientHello.supportedSignatureAlgorithms) {
 			return errors.New("tls: certificate used with invalid signature algorithm")
+		}
+		if fips140tls.Required() && !slices.Contains(allowedSignatureAlgorithmsFIPS, ka.signatureAlgorithm) {
+			return errors.New("tls: server used a signature algorithm not allowed in FIPS 140-3 mode")
 		}
 		sigType, sigHash, err = typeAndHashFromSignatureScheme(ka.signatureAlgorithm)
 		if err != nil {
