@@ -666,6 +666,10 @@ func (hs *clientHandshakeState) pickCipherSuite() error {
 		hs.c.sendAlert(alertHandshakeFailure)
 		return errors.New("tls: server chose an unconfigured cipher suite")
 	}
+	if fips140tls.Required() && !slices.Contains(allowedCipherSuitesFIPS, hs.suite.id) {
+		hs.c.sendAlert(alertHandshakeFailure)
+		return errors.New("tls: server chose a cipher suite not allowed in FIPS 140-3 mode")
+	}
 
 	hs.c.cipherSuite = hs.suite.id
 	return nil
